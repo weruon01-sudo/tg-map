@@ -20,7 +20,6 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         
-        /* Контейнер по центру */
         .map-container {
             position: relative;
             width: 100vw;
@@ -30,60 +29,61 @@
             align-items: center;
         }
 
-        /* Обертка картинки: теперь она подстраивается под картинку */
+        /* Обертка, которая сжимается ровно под картинку */
         .map-wrapper {
             position: relative;
-            width: 100%;
-            height: 100%;
-            max-width: 100vw;
-            max-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
+            max-width: 100vw;
+            max-height: 100vh;
         }
 
         img.map-image {
-            max-width: 100%;
-            max-height: 100%;
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
             width: auto;
             height: auto;
-            display: block;
             user-select: none;
             -webkit-user-drag: none;
         }
 
-        /* Слой поверх картинки, который четко совпадает с её размерами */
+        /* Слой кликов, который лежит ровно поверх картинки */
         .hotspots-layer {
             position: absolute;
-            /* Размеры будут заданы через JS, чтобы точно совпадать с картинкой */
-            pointer-events: none; /* Слой не перехватывает клики, только его дети */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Пропускаем клики сквозь пустые места */
         }
 
-        /* Невидимая зона клика */
+        /* Зоны кликов */
         .hotspot {
             position: absolute;
             border-radius: 50%;
-            pointer-events: auto; /* Зона перехватывает клики */
+            pointer-events: auto;
             cursor: pointer;
             transform: translate(-50%, -50%);
         }
 
-        /* Кастомный тултип (ПК) */
+        /* Тултип (ПК) */
         .tooltip {
             position: absolute;
             background: rgba(20, 20, 20, 0.95);
             color: #fff;
-            padding: 6px 12px;
+            padding: 8px 14px;
             border-radius: 6px;
-            font-size: 14px;
+            font-size: 15px;
             font-weight: bold;
             pointer-events: none;
             opacity: 0;
             transition: opacity 0.05s linear; 
             z-index: 100;
             white-space: nowrap;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-            border: 1px solid #555;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.7);
+            border: 1px solid #666;
             transform: translate(-50%, -130%);
         }
         .tooltip::after {
@@ -102,54 +102,51 @@
             display: none; 
         }
 
-        /* Включаем подписи, если это тач-устройство */
-        .is-touch .mobile-label {
+        /* Если это тач-устройство (телефон) */
+        body.is-touch .mobile-label {
             display: block;
             position: absolute;
-            background: rgba(0, 0, 0, 0.45);
+            background: rgba(0, 0, 0, 0.6);
             color: #fff;
             padding: 3px 6px;
             border-radius: 4px;
-            font-size: 9px;
-            font-weight: 500;
+            font-size: 10px;
+            font-weight: bold;
             text-align: center;
             pointer-events: none;
-            backdrop-filter: blur(1px);
-            border: 1px solid rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
             transform: translate(-50%, -50%);
             white-space: nowrap;
-            text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
+            text-shadow: 1px 1px 2px black;
             z-index: 5;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
         }
 
-        /* Отключаем тултипы на тач-устройствах */
-        .is-touch .tooltip {
+        body.is-touch .tooltip {
             display: none !important;
         }
         
-        /* Сдвиги для подписей на телефоне */
-        .is-touch .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; }
-        .is-touch .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; }
-        .is-touch .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; }
-        .is-touch .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; }
-        .is-touch .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; }
-        .is-touch .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; }
+        /* Сдвиги для подписей на телефоне, чтобы не закрывать объекты */
+        body.is-touch .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; }
+        body.is-touch .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; }
+        body.is-touch .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; }
+        body.is-touch .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; }
+        body.is-touch .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; }
+        body.is-touch .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; }
     </style>
 </head>
 <body>
 
-<div class="map-container" id="mapContainer">
-    <div class="map-wrapper" id="mapWrapper">
+<div class="map-container">
+    <div class="map-wrapper">
         <img src="map.jpg" alt="Карта" class="map-image" id="mapImage">
-        <!-- Этот слой будет точно повторять размеры картинки -->
-        <div class="hotspots-layer" id="hotspotsLayer"></div>
-        <div id="tooltip" class="tooltip"></div>
+        <div class="hotspots-layer" id="hotspotsLayer">
+            <!-- Сюда JS добавит зоны и подписи -->
+        </div>
     </div>
 </div>
 
 <script>
-    // 1. Telegram Init
+    // 1. Инициализация Telegram
     let tg = window.Telegram.WebApp;
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
         tg.ready();
@@ -159,9 +156,8 @@
         tg.setBackgroundColor('#1a1a1a');
     }
 
-    // 2. Определение тач-устройства (надежный метод)
-    // Если у устройства больше 0 точек касания ИЛИ нет точного указателя (мышки) - это тач.
-    const isTouch = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
+    // 2. Определение тач-устройства (жестко)
+    const isTouch = navigator.maxTouchPoints > 0 || ('ontouchstart' in window);
     if (isTouch) {
         document.body.classList.add('is-touch');
     }
@@ -180,25 +176,13 @@
     const hotspotsLayer = document.getElementById('hotspotsLayer');
     const tooltip = document.getElementById('tooltip');
     
-    const ORIGINAL_WIDTH = 1252;
-    const ORIGINAL_HEIGHT = 1252;
-
-    // Функция для синхронизации размеров слоя с картинкой
-    function resizeHotspotsLayer() {
-        const rect = mapImage.getBoundingClientRect();
-        hotspotsLayer.style.width = rect.width + 'px';
-        hotspotsLayer.style.height = rect.height + 'px';
-        // Позиционируем слой ровно поверх картинки
-        hotspotsLayer.style.left = mapImage.offsetLeft + 'px';
-        hotspotsLayer.style.top = mapImage.offsetTop + 'px';
-    }
+    const ORIGINAL_SIZE = 1252; // Картинка квадратная 1252х1252
 
     // Создаем зоны и подписи
     locations.forEach(loc => {
-        // Вычисляем координаты в процентах от оригинального размера
-        const leftPercent = (loc.x / ORIGINAL_WIDTH) * 100;
-        const topPercent = (loc.y / ORIGINAL_HEIGHT) * 100;
-        const sizePercent = ((loc.r * 2) / ORIGINAL_WIDTH) * 100;
+        const leftPercent = (loc.x / ORIGINAL_SIZE) * 100;
+        const topPercent = (loc.y / ORIGINAL_SIZE) * 100;
+        const sizePercent = ((loc.r * 2) / ORIGINAL_SIZE) * 100;
 
         // 1. Зона клика
         const hotspot = document.createElement('a');
@@ -208,10 +192,9 @@
         hotspot.style.left = leftPercent + '%';
         hotspot.style.top = topPercent + '%';
         hotspot.style.width = sizePercent + '%';
-        // Соотношение сторон квадратное
-        hotspot.style.aspectRatio = '1 / 1'; 
+        hotspot.style.aspectRatio = '1 / 1'; // Круглая форма
         
-        // События для тултипа (только на ПК)
+        // События тултипа (только ПК)
         hotspot.addEventListener('mouseenter', (e) => {
             if (!isTouch) {
                 tooltip.textContent = loc.name;
@@ -230,7 +213,7 @@
 
         hotspotsLayer.appendChild(hotspot);
 
-        // 2. Мобильная подпись
+        // 2. Подпись (только телефон)
         const label = document.createElement('div');
         label.className = 'mobile-label';
         label.textContent = loc.name;
@@ -240,22 +223,16 @@
         hotspotsLayer.appendChild(label);
     });
 
-    // Функция позиционирования тултипа
+    // Позиционирование тултипа
     function updateTooltipPosition(e) {
-        const rect = mapImage.getBoundingClientRect();
-        const relativeX = e.clientX - rect.left;
-        const relativeY = e.clientY - rect.top;
+        // Берем координаты относительно обертки карты, чтобы тултип не улетал
+        const wrapperRect = document.querySelector('.map-wrapper').getBoundingClientRect();
+        const relativeX = e.clientX - wrapperRect.left;
+        const relativeY = e.clientY - wrapperRect.top;
         
-        // Добавляем смещение, так как слой может быть смещен
-        tooltip.style.left = (e.clientX - hotspotsLayer.getBoundingClientRect().left) + 'px';
-        tooltip.style.top = (e.clientY - hotspotsLayer.getBoundingClientRect().top) + 'px';
+        tooltip.style.left = relativeX + 'px';
+        tooltip.style.top = relativeY + 'px';
     }
-
-    // Синхронизируем размеры при загрузке и изменении окна
-    mapImage.onload = resizeHotspotsLayer;
-    window.addEventListener('resize', resizeHotspotsLayer);
-    // Небольшая задержка на случай, если картинка грузится из кеша
-    setTimeout(resizeHotspotsLayer, 100);
 </script>
 
 </body>
