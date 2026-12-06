@@ -10,29 +10,49 @@
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
-        body {
+        body, html {
             margin: 0;
             padding: 0;
+            width: 100%;
+            height: 100%; /* Занимаем весь экран */
             background-color: #1a1a1a;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
+            overflow: hidden; /* Запрещаем скролл страницы */
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow-x: hidden;
         }
+        
+        /* Контейнер занимает ровно один экран */
         .map-container {
             position: relative;
-            width: 100%;
-            max-width: 1252px;
-            margin: 0 auto;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
         }
+
+        /* Обертка для картинки, чтобы координаты зон не сбивались */
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 100vw;
+            max-height: 100vh;
+            /* Сохраняем пропорции квадрата (картинка квадратная) */
+            aspect-ratio: 1 / 1; 
+            /* Вписываем в экран, не обрезая */
+            max-width: min(100vw, 100vh);
+            max-height: min(100vw, 100vh);
+            margin: auto;
+        }
+
         img.map-image {
             width: 100%;
-            height: auto;
+            height: 100%;
             display: block;
             user-select: none;
             -webkit-user-drag: none;
+            object-fit: contain; /* Картинка вписывается, не растягиваясь */
         }
 
         /* --- НЕВИДИМЫЕ КЛИКАБЕЛЬНЫЕ ЗОНЫ --- */
@@ -76,7 +96,6 @@
             display: none; 
         }
 
-        /* Класс, который мы добавляем через JS, если это телефон */
         body.is-mobile .tooltip {
             display: none !important;
         }
@@ -112,22 +131,20 @@
 <body>
 
 <div class="map-container" id="mapContainer">
-    <img src="map.jpg" alt="Карта" class="map-image" id="mapImage">
-    <div id="hotspotsContainer"></div>
-    <div id="tooltip" class="tooltip"></div>
+    <div class="map-wrapper" id="mapWrapper">
+        <img src="map.jpg" alt="Карта" class="map-image" id="mapImage">
+        <div id="hotspotsContainer"></div>
+        <div id="tooltip" class="tooltip"></div>
+    </div>
 </div>
 
 <script>
-    // 1. Инициализация Telegram
     let tg = window.Telegram.WebApp;
     
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
         tg.ready();
-        
-        // Стандартное разворачивание (хорошо работает на телефонах)
         tg.expand(); 
         
-        // Попытка включить полноэкранный режим (для ПК и новых клиентов)
         if (tg.requestFullscreen) {
             tg.requestFullscreen().catch((err) => {
                 console.log('Fullscreen request failed:', err);
@@ -138,7 +155,6 @@
         tg.setBackgroundColor('#1a1a1a');
     }
 
-    // 2. ОПРЕДЕЛЕНИЕ УСТРОЙСТВА (мышка или тач)
     const isTouchDevice = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
     
     if (isTouchDevice) {
@@ -147,7 +163,6 @@
         document.body.classList.remove('is-mobile');
     }
 
-    // 3. Данные о локациях
     const locations = [
         { id: 1, name: "Бивак Охотников", x: 150, y: 780, r: 110, url: "https://boosty.to/venatorianism/posts/836aacdf-644e-4516-a304-34633b7f24cf?share=post_link" },
         { id: 2, name: "Образ Охотника", x: 575, y: 130, r: 100, url: "https://boosty.to/venatorianism/posts/c68b04e8-63ed-4e66-9e6d-98c0f2c9c963?share=post_link" },
@@ -158,11 +173,10 @@
     ];
 
     const mapImage = document.getElementById('mapImage');
-    const mapContainer = document.getElementById('mapContainer');
+    const mapWrapper = document.getElementById('mapWrapper');
     const hotspotsContainer = document.getElementById('hotspotsContainer');
     const tooltip = document.getElementById('tooltip');
     
-    // Пересчет координат в проценты (для адаптивности)
     function getPercentCoords(x, y, r) {
         const originalWidth = 1252;
         const originalHeight = 1252;
@@ -173,60 +187,58 @@
         };
     }
 
-    // Создание зон и подписей
-    locations.forEach(loc => {
-        const pos = getPercentCoords(loc.x, loc.y, loc.r);
+    местоположения.дляКаждого(лок => {
+        константа поз = получитьПроцентныеКоординаты(лок.x, лок.y, лок.r);
         
-        const hotspot = document.createElement('a');
-        hotspot.href = loc.url;
-        hotspot.target = '_blank';
-        hotspot.className = 'hotspot';
-        hotspot.style.left = pos.left;
-        hotspot.style.top = pos.top;
-        hotspot.style.width = pos.size;
-        hotspot.style.height = pos.size;
-        hotspot.style.transform = 'translate(-50%, -50%)';
+        константа точка доступа = документ.создатьЭлемент('а');
+        точка доступа.href = лок.URL-адрес;
+        точка доступа.цель = '_пусто";
+        точка доступа.имя класса = «горячая точка»;
+        точка доступа.стиль.левый = поз.левый;
+        точка доступа.стиль.вершина = поз.вершина;
+        точка доступа.стиль.ширина = поз.размер;
+        точка доступа.стиль.высота = поз.размер;
+        точка доступа.стиль.трансформировать = 'перевести(-50%, -50%)';
         
-        // Логика для ПК (тултипы)
-        hotspot.addEventListener('mouseenter', (e) => {
-            if (!isTouchDevice) {
-                tooltip.textContent = loc.name;
-                tooltip.style.opacity = '1';
+        точка доступа.addEventListener('mouseenter', (e) => {
+            если (!isTouchDevice) {
+                подсказка.текстСодержание = лок.имя;
+                подсказка.стиль.непрозрачность = '1';
                 updateTooltipPosition(e);
             }
         });
         
-        hotspot.addEventListener('mousemove', (e) => {
-            if (!isTouchDevice) {
+        точка доступа.addEventListener(«движение мыши», (e) => {
+            если (!isTouchDevice) {
                 updateTooltipPosition(e);
             }
         });
         
-        hotspot.addEventListener('mouseleave', () => {
-            tooltip.style.opacity = '0';
+        точка доступа.addEventListener('мышьуходит', () => {
+            подсказка.стиль.непрозрачность = '0';
         });
 
-        hotspotsContainer.appendChild(hotspot);
+        горячие точкиКонтейнер.добавитьРебенок(точка доступа);
 
-        // Логика для телефона (статичные подписи)
-        const label = document.createElement('div');
-        label.className = 'mobile-label';
-        label.textContent = loc.name;
-        label.setAttribute('data-id', loc.id);
-        label.style.left = pos.left;
-        label.style.top = pos.top;
-        hotspotsContainer.appendChild(label);
+        константа этикетка = документ.создатьЭлемент('див');
+        этикетка.имя класса = 'мобильная этикетка';
+        этикетка.текстСодержание = лок.имя;
+        этикетка.setAttribute('идентификатор данных', лок.идентификатор);
+        этикетка.стиль.левый = поз.левый;
+        этикетка.стиль.вершина = поз.вершина;
+        горячие точкиКонтейнер.добавитьРебенок(этикетка);
     });
 
-    function updateTooltipPosition(e) {
-        const containerRect = mapContainer.getBoundingClientRect();
-        const relativeX = e.clientX - containerRect.left;
-        const relativeY = e.clientY - containerRect.top;
+    функция updateTooltipPosition(e) {
+        //Позицисионируем тултип относители обертки карты (mapWrapper)
+        константа оберткаRect = картаWrapper.getBoundingClientRect();
+        константа относительныйX = e.клиентX - оберткаRect.левый;
+        константа относительный = e.клиентура - оберткаRect.вершина;
         
-        tooltip.style.left = relativeX + 'px';
-        tooltip.style.top = relativeY + 'px';
+        подсказка.стиль.левый = относительныйX + 'пкс';
+        подсказка.стиль.вершина = относительный + 'пкс';
     }
-</script>
+</сценарий>
 
-</body>
-</html>
+</тело>
+    </html>
