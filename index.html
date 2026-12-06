@@ -71,44 +71,42 @@
             border-color: rgba(20, 20, 20, 0.95) transparent transparent transparent;
         }
 
-        /* --- МОБИЛЬНЫЕ ПОДПИСИ (ПО УМОЛЧАНИЮ СКРЫТЫ) --- */
+        /* --- МОБИЛЬНЫЕ ПОДПИСИ --- */
         .mobile-label {
             display: none; 
         }
 
-        /* ВКЛЮЧАЕМ МОБИЛЬНЫЕ ПОДПИСИ ТОЛЬКО НА ТАЧ-УСТРОЙСТВАХ */
-        @media (hover: none) and (pointer: coarse) {
-            .tooltip {
-                display: none !important; /* Убираем тултип на телефонах */
-            }
-            .mobile-label {
-                display: block;
-                position: absolute;
-                background: rgba(0, 0, 0, 0.45);
-                color: #fff;
-                padding: 3px 6px;
-                border-radius: 4px;
-                font-size: 9px;
-                font-weight: 500;
-                text-align: center;
-                pointer-events: none;
-                backdrop-filter: blur(1px);
-                border: 1px solid rgba(255,255,255,0.1);
-                transform: translate(-50%, -50%);
-                white-space: nowrap;
-                text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
-                z-index: 5;
-                box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-            }
-            
-            /* Сдвиги для подписей (чтобы не перекрывать объекты) */
-            .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; }
-            .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; }
-            .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; }
-            .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; }
-            .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; }
-            .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; }
+        /* Класс, который мы будем добавлять через JS, если это телефон */
+        body.is-mobile .tooltip {
+            display: none !important;
         }
+        body.is-mobile .mobile-label {
+            display: block;
+            position: absolute;
+            background: rgba(0, 0, 0, 0.45);
+            color: #fff;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            text-align: center;
+            pointer-events: none;
+            backdrop-filter: blur(1px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
+            z-index: 5;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        
+        /* Сдвиги для подписей на телефоне */
+        body.is-mobile .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; }
+        body.is-mobile .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; }
+        body.is-mobile .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; }
+        body.is-mobile .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; }
+        body.is-mobile .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; }
+        body.is-mobile .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; }
     </style>
 </head>
 <body>
@@ -120,6 +118,7 @@
 </div>
 
 <script>
+    // 1. Инициализация Telegram
     let tg = window.Telegram.WebApp;
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
         tg.ready();
@@ -128,6 +127,17 @@
         tg.setBackgroundColor('#1a1a1a');
     }
 
+    // 2. ПРИНУДИТЕЛЬНОЕ ОПРЕДЕЛЕНИЕ УСТРОЙСТВА
+    // Если у устройства НЕТ мышки (телефон/планшет), добавляем класс is-mobile
+    const isTouchDevice = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    
+    if (isTouchDevice) {
+        document.body.classList.add('is-mobile');
+    } else {
+        document.body.classList.remove('is-mobile');
+    }
+
+    // 3. Данные о локациях
     const locations = [
         { id: 1, name: "Бивак Охотников", x: 150, y: 780, r: 110, url: "https://boosty.to/venatorianism/posts/836aacdf-644e-4516-a304-34633b7f24cf?share=post_link" },
         { id: 2, name: "Образ Охотника", x: 575, y: 130, r: 100, url: "https://boosty.to/venatorianism/posts/c68b04e8-63ed-4e66-9e6d-98c0f2c9c963?share=post_link" },
@@ -165,10 +175,9 @@
         hotspot.style.height = pos.size;
         hotspot.style.transform = 'translate(-50%, -50%)';
         
-        // Наводим мышку - показываем тултип
         hotspot.addEventListener('mouseenter', (e) => {
-            // Проверяем, есть ли мышка (чтобы на телефоне не срабатывало)
-            if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            // Показываем тултип ТОЛЬКО если это не тач-устройство
+            if (!isTouchDevice) {
                 tooltip.textContent = loc.name;
                 tooltip.style.opacity = '1';
                 updateTooltipPosition(e);
@@ -176,7 +185,7 @@
         });
         
         hotspot.addEventListener('mousemove', (e) => {
-            if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            if (!isTouchDevice) {
                 updateTooltipPosition(e);
             }
         });
