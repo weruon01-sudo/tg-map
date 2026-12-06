@@ -40,7 +40,6 @@
             position: absolute;
             border-radius: 50%;
             cursor: pointer;
-            /* background: rgba(255, 0, 0, 0.3);  <-- Раскомментируйте для отладки, чтобы увидеть зоны */
         }
 
         /* --- КАСТОМНЫЙ ТУЛТИП (ПК) --- */
@@ -72,27 +71,28 @@
             border-color: rgba(20, 20, 20, 0.95) transparent transparent transparent;
         }
 
-        /* --- МОБИЛЬНЫЕ ПОДПИСИ (НОВЫЙ ДИЗАЙН) --- */
+        /* --- МОБИЛЬНЫЕ ПОДПИСИ (ПО УМОЛЧАНИЮ СКРЫТЫ) --- */
         .mobile-label {
-            display: none; /* По умолчанию скрыты */
+            display: none; 
         }
 
-        @media (max-width: 768px) {
+        /* ВКЛЮЧАЕМ МОБИЛЬНЫЕ ПОДПИСИ ТОЛЬКО НА ТАЧ-УСТРОЙСТВАХ */
+        @media (hover: none) and (pointer: coarse) {
             .tooltip {
-                display: none !important;
+                display: none !important; /* Убираем тултип на телефонах */
             }
             .mobile-label {
                 display: block;
                 position: absolute;
-                background: rgba(0, 0, 0, 0.45); /* Более прозрачный фон */
+                background: rgba(0, 0, 0, 0.45);
                 color: #fff;
-                padding: 3px 6px; /* Уменьшили отступы */
+                padding: 3px 6px;
                 border-radius: 4px;
-                font-size: 9px; /* Уменьшили шрифт (было 11px) */
+                font-size: 9px;
                 font-weight: 500;
                 text-align: center;
                 pointer-events: none;
-                backdrop-filter: blur(1px); /* Легкое размытие фона */
+                backdrop-filter: blur(1px);
                 border: 1px solid rgba(255,255,255,0.1);
                 transform: translate(-50%, -50%);
                 white-space: nowrap;
@@ -101,13 +101,13 @@
                 box-shadow: 0 1px 3px rgba(0,0,0,0.3);
             }
             
-            /* Специальные сдвиги для каждой локации, чтобы не перекрывать объекты */
-            .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; } /* Бивак - сдвинут вправо */
-            .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; } /* Домик - сдвинут влево */
-            .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; } /* Водопад - сдвинут вправо */
-            .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; } /* Пень - сдвинут вправо */
-            .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; } /* Камень - сдвинут влево */
-            .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; } /* Дуб - сдвинут влево */
+            /* Сдвиги для подписей (чтобы не перекрывать объекты) */
+            .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; }
+            .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; }
+            .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; }
+            .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; }
+            .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; }
+            .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; }
         }
     </style>
 </head>
@@ -155,7 +155,6 @@
     locations.forEach(loc => {
         const pos = getPercentCoords(loc.x, loc.y, loc.r);
         
-        // Невидимая зона
         const hotspot = document.createElement('a');
         hotspot.href = loc.url;
         hotspot.target = '_blank';
@@ -166,8 +165,10 @@
         hotspot.style.height = pos.size;
         hotspot.style.transform = 'translate(-50%, -50%)';
         
+        // Наводим мышку - показываем тултип
         hotspot.addEventListener('mouseenter', (e) => {
-            if (window.innerWidth > 768) {
+            // Проверяем, есть ли мышка (чтобы на телефоне не срабатывало)
+            if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
                 tooltip.textContent = loc.name;
                 tooltip.style.opacity = '1';
                 updateTooltipPosition(e);
@@ -175,7 +176,9 @@
         });
         
         hotspot.addEventListener('mousemove', (e) => {
-            if (window.innerWidth > 768) updateTooltipPosition(e);
+            if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+                updateTooltipPosition(e);
+            }
         });
         
         hotspot.addEventListener('mouseleave', () => {
@@ -184,12 +187,10 @@
 
         hotspotsContainer.appendChild(hotspot);
 
-        // Мобильная подпись
         const label = document.createElement('div');
         label.className = 'mobile-label';
         label.textContent = loc.name;
         label.setAttribute('data-id', loc.id);
-        // Базовые координаты
         label.style.left = pos.left;
         label.style.top = pos.top;
         hotspotsContainer.appendChild(label);
