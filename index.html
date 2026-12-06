@@ -76,7 +76,7 @@
             display: none; 
         }
 
-        /* Класс, который мы будем добавлять через JS, если это телефон */
+        /* Класс, который мы добавляем через JS, если это телефон */
         body.is-mobile .tooltip {
             display: none !important;
         }
@@ -120,15 +120,25 @@
 <script>
     // 1. Инициализация Telegram
     let tg = window.Telegram.WebApp;
+    
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
         tg.ready();
+        
+        // Стандартное разворачивание (хорошо работает на телефонах)
         tg.expand(); 
+        
+        // Попытка включить полноэкранный режим (для ПК и новых клиентов)
+        if (tg.requestFullscreen) {
+            tg.requestFullscreen().catch((err) => {
+                console.log('Fullscreen request failed:', err);
+            });
+        }
+
         tg.setHeaderColor('#1a1a1a');
         tg.setBackgroundColor('#1a1a1a');
     }
 
-    // 2. ПРИНУДИТЕЛЬНОЕ ОПРЕДЕЛЕНИЕ УСТРОЙСТВА
-    // Если у устройства НЕТ мышки (телефон/планшет), добавляем класс is-mobile
+    // 2. ОПРЕДЕЛЕНИЕ УСТРОЙСТВА (мышка или тач)
     const isTouchDevice = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
     
     if (isTouchDevice) {
@@ -152,6 +162,7 @@
     const hotspotsContainer = document.getElementById('hotspotsContainer');
     const tooltip = document.getElementById('tooltip');
     
+    // Пересчет координат в проценты (для адаптивности)
     function getPercentCoords(x, y, r) {
         const originalWidth = 1252;
         const originalHeight = 1252;
@@ -162,6 +173,7 @@
         };
     }
 
+    // Создание зон и подписей
     locations.forEach(loc => {
         const pos = getPercentCoords(loc.x, loc.y, loc.r);
         
@@ -175,8 +187,8 @@
         hotspot.style.height = pos.size;
         hotspot.style.transform = 'translate(-50%, -50%)';
         
+        // Логика для ПК (тултипы)
         hotspot.addEventListener('mouseenter', (e) => {
-            // Показываем тултип ТОЛЬКО если это не тач-устройство
             if (!isTouchDevice) {
                 tooltip.textContent = loc.name;
                 tooltip.style.opacity = '1';
@@ -196,6 +208,7 @@
 
         hotspotsContainer.appendChild(hotspot);
 
+        // Логика для телефона (статичные подписи)
         const label = document.createElement('div');
         label.className = 'mobile-label';
         label.textContent = loc.name;
