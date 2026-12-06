@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Интерактивная Карта</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+        .map-container {
+            position: relative;
+            width: 100%;
+            max-width: 1252px;
+            margin: 0 auto;
+        }
+        img.map-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        /* --- НЕВИДИМЫЕ КЛИКАБЕЛЬНЫЕ ЗОНЫ --- */
+        .hotspot {
+            position: absolute;
+            border-radius: 50%;
+            cursor: pointer;
+            /* background: rgba(255, 0, 0, 0.3);  <-- Раскомментируйте для отладки, чтобы увидеть зоны */
+        }
+
+        /* --- КАСТОМНЫЙ ТУЛТИП (ПК) --- */
+        .tooltip {
+            position: absolute;
+            background: rgba(20, 20, 20, 0.95);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.05s linear; 
+            z-index: 100;
+            white-space: nowrap;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            border: 1px solid #555;
+            transform: translate(-50%, -130%);
+        }
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px 6px 0;
+            border-style: solid;
+            border-color: rgba(20, 20, 20, 0.95) transparent transparent transparent;
+        }
+
+        /* --- МОБИЛЬНЫЕ ПОДПИСИ (НОВЫЙ ДИЗАЙН) --- */
+        .mobile-label {
+            display: none; /* По умолчанию скрыты */
+        }
+
+        @media (max-width: 768px) {
+            .tooltip {
+                display: none !important;
+            }
+            .mobile-label {
+                display: block;
+                position: absolute;
+                background: rgba(0, 0, 0, 0.45); /* Более прозрачный фон */
+                color: #fff;
+                padding: 3px 6px; /* Уменьшили отступы */
+                border-radius: 4px;
+                font-size: 9px; /* Уменьшили шрифт (было 11px) */
+                font-weight: 500;
+                text-align: center;
+                pointer-events: none;
+                backdrop-filter: blur(1px); /* Легкое размытие фона */
+                border: 1px solid rgba(255,255,255,0.1);
+                transform: translate(-50%, -50%);
+                white-space: nowrap;
+                text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
+                z-index: 5;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            }
+            
+            /* Специальные сдвиги для каждой локации, чтобы не перекрывать объекты */
+            .mobile-label[data-id="1"] { top: calc(50% + 40px); left: 50%; } /* Бивак - сдвинут вправо */
+            .mobile-label[data-id="2"] { top: calc(50% - 40px); left: 50%; } /* Домик - сдвинут влево */
+            .mobile-label[data-id="3"] { top: calc(50% + 40px); left: 50%; } /* Водопад - сдвинут вправо */
+            .mobile-label[data-id="4"] { top: calc(50% + 30px); left: 50%; } /* Пень - сдвинут вправо */
+            .mobile-label[data-id="5"] { top: calc(50% + 30px); left: 50%; } /* Камень - сдвинут влево */
+            .mobile-label[data-id="6"] { top: calc(50% - 40px); left: 50%; } /* Дуб - сдвинут влево */
+        }
+    </style>
+</head>
+<body>
+
+<div class="map-container" id="mapContainer">
+    <img src="map.jpg" alt="Карта" class="map-image" id="mapImage">
+    <div id="hotspotsContainer"></div>
+    <div id="tooltip" class="tooltip"></div>
+</div>
+
+<script>
+    let tg = window.Telegram.WebApp;
+    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        tg.ready();
+        tg.expand(); 
+        tg.setHeaderColor('#1a1a1a');
+        tg.setBackgroundColor('#1a1a1a');
+    }
+
+    const locations = [
+        { id: 1, name: "Бивак Охотников", x: 150, y: 780, r: 110, url: "https://boosty.to/venatorianism/posts/836aacdf-644e-4516-a304-34633b7f24cf?share=post_link" },
+        { id: 2, name: "Образ Охотника", x: 575, y: 130, r: 100, url: "https://boosty.to/venatorianism/posts/c68b04e8-63ed-4e66-9e6d-98c0f2c9c963?share=post_link" },
+        { id: 3, name: "Поддержание потока", x: 720, y: 870, r: 110, url: "https://boosty.to/venatorianism/posts/0e33f0f6-e7c0-42a6-9969-1c4dcf03b527?share=post_link" },
+        { id: 4, name: "Элементарное моделирование", x: 770, y: 560, r: 80, url: "https://boosty.to/venatorianism/posts/176efd45-41e5-4e21-8b29-4c26c730ccf8?share=post_link" },
+        { id: 5, name: "Алгоритм старта", x: 275, y: 345, r: 65, url: "https://boosty.to/venatorianism/posts/3035080c-ed36-4676-8227-826672f439b2?share=post_link" },
+        { id: 6, name: "Ритуал силы", x: 980, y: 350, r: 130, url: "https://boosty.to/venatorianism/posts/535ad491-995d-46bb-94f8-e97844a66701?share=post_link" }
+    ];
+
+    const mapImage = document.getElementById('mapImage');
+    const mapContainer = document.getElementById('mapContainer');
+    const hotspotsContainer = document.getElementById('hotspotsContainer');
+    const tooltip = document.getElementById('tooltip');
+    
+    function getPercentCoords(x, y, r) {
+        const originalWidth = 1252;
+        const originalHeight = 1252;
+        return {
+            left: (x / originalWidth) * 100 + '%',
+            top: (y / originalHeight) * 100 + '%',
+            size: ((r * 2) / originalWidth) * 100 + '%' 
+        };
+    }
+
+    locations.forEach(loc => {
+        const pos = getPercentCoords(loc.x, loc.y, loc.r);
+        
+        // Невидимая зона
+        const hotspot = document.createElement('a');
+        hotspot.href = loc.url;
+        hotspot.target = '_blank';
+        hotspot.className = 'hotspot';
+        hotspot.style.left = pos.left;
+        hotspot.style.top = pos.top;
+        hotspot.style.width = pos.size;
+        hotspot.style.height = pos.size;
+        hotspot.style.transform = 'translate(-50%, -50%)';
+        
+        hotspot.addEventListener('mouseenter', (e) => {
+            if (window.innerWidth > 768) {
+                tooltip.textContent = loc.name;
+                tooltip.style.opacity = '1';
+                updateTooltipPosition(e);
+            }
+        });
+        
+        hotspot.addEventListener('mousemove', (e) => {
+            if (window.innerWidth > 768) updateTooltipPosition(e);
+        });
+        
+        hotspot.addEventListener('mouseleave', () => {
+            tooltip.style.opacity = '0';
+        });
+
+        hotspotsContainer.appendChild(hotspot);
+
+        // Мобильная подпись
+        const label = document.createElement('div');
+        label.className = 'mobile-label';
+        label.textContent = loc.name;
+        label.setAttribute('data-id', loc.id);
+        // Базовые координаты
+        label.style.left = pos.left;
+        label.style.top = pos.top;
+        hotspotsContainer.appendChild(label);
+    });
+
+    function updateTooltipPosition(e) {
+        const containerRect = mapContainer.getBoundingClientRect();
+        const relativeX = e.clientX - containerRect.left;
+        const relativeY = e.clientY - containerRect.top;
+        
+        tooltip.style.left = relativeX + 'px';
+        tooltip.style.top = relativeY + 'px';
+    }
+</script>
+
+</body>
+</html>
