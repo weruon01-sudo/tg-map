@@ -51,7 +51,7 @@
             cursor: pointer;
         }
 
-        /* Плашка с текстом */
+        /* Плашка с текстом (Базовые стили для ПК) */
         .label {
             position: absolute;
             background: rgba(0, 0, 0, 0.8);
@@ -67,20 +67,28 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
             text-shadow: 1px 1px 2px black;
             
-            /* --- МАГИЯ ТУТ --- */
-            opacity: 0; /* По умолчанию плашки невидимы */
-            transition: opacity 0.15s ease-in-out; /* Плавное появление */
+            opacity: 0; /* Скрыты на ПК по умолчанию */
+            transition: opacity 0.15s ease-in-out; 
         }
 
-        /* Когда мышка наводится на зону (.hotspot), следующая за ней плашка (.label) появляется */
+        /* Появление при наведении на ПК */
         .hotspot:hover + .label {
             opacity: 1;
         }
 
-        /* ИСКЛЮЧЕНИЕ ДЛЯ ТЕЛЕФОНОВ: там нет курсора, поэтому плашки видны всегда */
+        /* --- НАСТРОЙКИ ДЛЯ МОБИЛЬНЫХ (ТЕЛЕФОНЫ) --- */
         @media (hover: none) and (pointer: coarse) {
             .label {
                 opacity: 1; 
+                /* Делаем меньше */
+                font-size: 8px; 
+                padding: 2px 5px; 
+                /* Делаем прозрачнее */
+                background: rgba(0, 0, 0, 0.35); 
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                /* Легкое размытие фона, чтобы текст читался, но карта просвечивала */
+                backdrop-filter: blur(2px); 
+                -webkit-backdrop-filter: blur(2px);
             }
         }
     </style>
