@@ -6,7 +6,6 @@
     <title>Интерактивная Карта</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        /* --- БАЗОВЫЕ СБРОСЫ --- */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -17,126 +16,91 @@
             width: 100%;
             height: 100%;
             background-color: #111;
-            overflow: hidden; /* Запрещаем любые скроллы */
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-
-        /* --- ГЛАВНЫЙ КОНТЕЙНЕР (ЦЕНТРИРУЕТ КАРТУ) --- */
-        .app-container {
-            width: 100vw;
-            height: 100vh;
+            overflow: hidden; /* Убираем скролл */
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 10px; /* Небольшой отступ от краев экрана */
+            font-family: sans-serif;
         }
 
-        /* --- ОБЕРТКА КАРТЫ (СОХРАНЯЕТ КВАДРАТНЫЕ ПРОПОРЦИИ) --- */
-        .map-box {
+        /* Контейнер, который вписывает карту в экран */
+        .map-wrapper {
             position: relative;
-            /* Магия: занимает максимум места, но сохраняет пропорции 1:1 (квадрат) */
+            /* Занимает всю ширину, но не больше высоты экрана */
             width: 100%;
-            height: 100%;
-            max-width: min(100vw - 20px, 100vh - 20px);
-            max-height: min(100vw - 20px, 100vh - 20px);
-            aspect-ratio: 1 / 1;
-            
-            /* Ограничиваем максимальный размер, чтобы на ПК не было гигантским */
-            max-width: 1200px; 
-            max-height: 1200px;
-            
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 100vh; 
+            max-height: 100vh;
         }
 
-        /* Картинка заполняет всю обертку */
+        /* Картинка растягивается на 100% ширины контейнера, сохраняя пропорции */
         .map-image {
             width: 100%;
-            height: 100%;
-            object-fit: cover; /* Картинка заполняет квадрат полностью */
+            height: auto;
             display: block;
             user-select: none;
             -webkit-user-drag: none;
         }
 
-        /* --- СЛОЙ С КЛИКАБЕЛЬНЫМИ ЗОНАМИ --- */
-        /* Он лежит ровно поверх картинки и имеет те же размеры */
-        .hotspots-layer {
+        /* Плашки для телефона (по умолчанию скрыты) */
+        .mobile-label {
+            display: none;
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none; /* Сам слой клики не ловит */
-        }
-
-        /* --- КЛИКАБЕЛЬНАЯ ЗОНА (ССЫЛКА) --- */
-        .hotspot-link {
-            position: absolute;
-            display: block;
-            border-radius: 50%; /* Круглая зона */
-            pointer-events: auto; /* Ловит клики и наведения */
-            cursor: pointer;
-            transform: translate(-50%, -50%);
-            /* Для отладки можно включить фон, чтобы видеть зоны: */
-            /* background: rgba(255,0,0,0.3); border: 2px solid red; */
-        }
-
-        /* --- ТЕКСТОВАЯ ПЛАШКА (ПО УМОЛЧАНИЮ СКРЫТА) --- */
-        .label {
-            position: absolute;
-            background: rgba(15, 15, 15, 0.85);
-            color: #fff;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
             padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-            pointer-events: none; /* Клик проходит сквозь плашку */
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
             transform: translate(-50%, -50%);
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(255,255,255,0.15);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            pointer-events: none;
+            white-space: nowrap;
             z-index: 10;
-            opacity: 0; /* Скрыты по умолчанию */
-            transition: opacity 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.2);
         }
 
-        /* --- ЛОГИКА ДЛЯ УСТРОЙСТВ С КУРСОРОМ (ПК) --- */
-        @media (hover: hover) and (pointer: fine) {
-            /* На ПК плашки показываются при наведении на зону */
-            .hotspot-link:hover + .label {
-                opacity: 1;
-            }
-        }
-
-        /* --- ЛОГИКА ДЛЯ СЕНСОРНЫХ ЭКРАНОВ (ТЕЛЕФОНЫ) --- */
+        /* На устройствах без мышки (телефоны) показываем плашки */
         @media (hover: none) and (pointer: coarse) {
-            /* На телефонах плашки видны всегда */
-            .label {
-                opacity: 1;
-                font-size: 10px; /* Чуть меньше шрифт на мобилках */
-                padding: 3px 6px;
-                background: rgba(0, 0, 0, 0.6);
+            .mobile-label {
+                display: block;
             }
         }
     </style>
 </head>
 <body>
 
-<div class="app-container">
-    <div class="map-box" id="mapBox">
-        <!-- Картинка -->
-        <img src="map.jpg" alt="Карта" class="map-image">
+<div class="map-wrapper" id="mapWrapper">
+    <!-- Нативная карта изображения -->
+    <img src="map.jpg" alt="Карта" class="map-image" usemap="#worldmap" id="mapImage">
+
+    <map name="worldmap">
+        <!-- Координаты оригинальной картинки 1252x1252 -->
+        <!-- shape="circle" coords="X, Y, Радиус" -->
         
-        <!-- Слой с зонами и плашками -->
-        <div class="hotspots-layer" id="hotspotsLayer"></div>
-    </div>
+        <area shape="circle" coords="150,780,110" href="https://boosty.to/venatorianism/posts/836aacdf-644e-4516-a304-34633b7f24cf?share=post_link" target="_blank" title="Бивак Охотников" alt="Бивак Охотников">
+        
+        <area shape="circle" coords="575,130,100" href="https://boosty.to/venatorianism/posts/c68b04e8-63ed-4e66-9e6d-98c0f2c9c963?share=post_link" target="_blank" title="Образ Охотника" alt="Образ Охотника">
+        
+        <area shape="circle" coords="720,870,110" href="https://boosty.to/venatorianism/posts/0e33f0f6-e7c0-42a6-9969-1c4dcf03b527?share=post_link" target="_blank" title="Поддержание потока" alt="Поддержание потока">
+        
+        <area shape="circle" coords="770,560,80" href="https://boosty.to/venatorianism/posts/176efd45-41e5-4e21-8b29-4c26c730ccf8?share=post_link" target="_blank" title="Элементарное моделирование" alt="Элементарное моделирование">
+        
+        <area shape="circle" coords="275,345,65" href="https://boosty.to/venatorianism/posts/3035080c-ed36-4676-8227-826672f439b2?share=post_link" target="_blank" title="Алгоритм старта" alt="Алгоритм старта">
+        
+        <area shape="circle" coords="980,350,130" href="https://boosty.to/venatorianism/posts/535ad491-995d-46bb-94f8-e97844a66701?share=post_link" target="_blank" title="Ритуал силы" alt="Ритуал силы">
+    </map>
+
+    <!-- Плашки для мобильных устройств -->
+    <!-- Позиционируем их в процентах, чтобы они совпадали с картинкой -->
+    <div class="mobile-label" style="left: 12%; top: 65%;">Бивак Охотников</div>
+    <div class="mobile-label" style="left: 46%; top: 12%;">Образ Охотника</div>
+    <div class="mobile-label" style="left: 57%; top: 72%;">Поддержание потока</div>
+    <div class="mobile-label" style="left: 61%; top: 47%;">Элементарное моделирование</div>
+    <div class="mobile-label" style="left: 22%; top: 30%;">Алгоритм старта</div>
+    <div class="mobile-label" style="left: 78%; top: 30%;">Ритуал силы</div>
 </div>
 
 <script>
-    // 1. Инициализация Telegram
+    // Инициализация Telegram
     let tg = window.Telegram.WebApp;
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
         tg.ready();
@@ -145,76 +109,6 @@
         tg.setHeaderColor('#111111');
         tg.setBackgroundColor('#111111');
     }
-
-    // 2. Данные (координаты в процентах от 0 до 100)
-    // Я сам пересчитал пиксели в проценты для картинки 1252x1252
-    const locations = [
-        { 
-            id: 1, 
-            name: "Бивак Охотников", 
-            left: 12, top: 62, size: 18, // left%, top%, diameter%
-            url: "https://boosty.to/venatorianism/posts/836aacdf-644e-4516-a304-34633b7f24cf?share=post_link" 
-        },
-        { 
-            id: 2, 
-            name: "Образ Охотника", 
-            left: 46, top: 10, size: 16, 
-            url: "https://boosty.to/venatorianism/posts/c68b04e8-63ed-4e66-9e6d-98c0f2c9c963?share=post_link" 
-        },
-        { 
-            id: 3, 
-            name: "Поддержание потока", 
-            left: 57, top: 70, size: 18, 
-            url: "https://boosty.to/venatorianism/posts/0e33f0f6-e7c0-42a6-9969-1c4dcf03b527?share=post_link" 
-        },
-        { 
-            id: 4, 
-            name: "Элементарное моделирование", 
-            left: 61, top: 45, size: 13, 
-            url: "https://boosty.to/venatorianism/posts/176efd45-41e5-4e21-8b29-4c26c730ccf8?share=post_link" 
-        },
-        { 
-            id: 5, 
-            name: "Алгоритм старта", 
-            left: 22, top: 27, size: 11, 
-            url: "https://boosty.to/venatorianism/posts/3035080c-ed36-4676-8227-826672f439b2?share=post_link" 
-        },
-        { 
-            id: 6, 
-            name: "Ритуал силы", 
-            left: 78, top: 28, size: 21, 
-            url: "https://boosty.to/venatorianism/posts/535ad491-995d-46bb-94f8-e97844a66701?share=post_link" 
-        }
-    ];
-
-    const hotspotsLayer = document.getElementById('hotspotsLayer');
-
-    // 3. Генерация элементов
-    locations.forEach(loc => {
-        // Создаем ссылку (невидимую зону)
-        const link = document.createElement('a');
-        link.href = loc.url;
-        link.target = '_blank';
-        link.className = 'hotspot-link';
-        link.style.left = loc.left + '%';
-        link.style.top = loc.top + '%';
-        link.style.width = loc.size + '%';
-        link.style.height = loc.size + '%'; // Круглая, так как ширина = высота
-
-        // Создаем плашку с текстом
-        const label = document.createElement('div');
-        label.className = 'label';
-        label.textContent = loc.name;
-        
-        // Позиционируем плашку чуть ниже центра зоны, чтобы не перекрывать объект
-        label.style.left = loc.left + '%';
-        // Смещаем текст вниз на половину радиуса зоны + немного отступа
-        label.style.top = `calc(${loc.top}% + ${loc.size / 1.5}%)`;
-
-        // Добавляем в контейнер
-        hotspotsLayer.appendChild(link);
-        hotspotsLayer.appendChild(label);
-    });
 </script>
 
 </body>
